@@ -10,6 +10,7 @@ const SIZE_CONFIG = {
   '250gr': { label: '250g',              kg: 0.25 },
   '340gr': { label: '340gr',             kg: 0.34 },
   '500gr': { label: '500g',              kg: 0.5  },
+  'KILO':  { label: 'Kilo(s)',           kg: 1    },
 }
 
 const formatRoastDate = (dateStr) => {
@@ -31,15 +32,17 @@ function mapRow(row) {
     region:        row.region,
     altitude:      row.altitude,
     notes:         row.notes,
-    prices: { '250gr': row.price_250, '500gr': row.price_500, '340gr': row.price_340 },
+    prices: { '250gr': row.price_250, '340gr': row.price_340, '500gr': row.price_500, '2500gr': row.price_2500, 'KILO': parseFloat(row.price_per_kg || 0) },
     inventoryKg:   parseFloat(row.inventory_kg),
     isOffer:       row.is_offer,
     offerDiscount: parseFloat(row.offer_discount),
     imageUrl:      row.image_url,
+    productType:   row.product_type || 'RETAIL',
+    minWeightKg:   parseInt(row.min_weight_kg || 1)
   }
 }
 
-export default function CatalogPage({ roaster }) {
+export default function CatalogPage({ roaster, settings }) {
   const supabase = createClient()
 
   const [products, setProducts]         = useState([])
@@ -47,8 +50,13 @@ export default function CatalogPage({ roaster }) {
   const [cart, setCart]                 = useState([])
   const [activeId, setActiveId]         = useState(null)
   const [panelOpen, setPanelOpen]       = useState(false)
+  const [selectedWeight, setSelectedWeight] = useState(null)
   const [isDark, setIsDark]             = useState(false)
   const [user, setUser]                 = useState(null)
+
+  const bulkEnabled = settings?.bulk_enabled || false
+  const whitelabelEnabled = settings?.whitelabel_enabled || false
+  const [activeTab, setActiveTab] = useState('RETAIL')
 
   // Check user authentication
   useEffect(() => {
@@ -112,8 +120,15 @@ export default function CatalogPage({ roaster }) {
 
   const handleCardClick = useCallback((productId) => {
     setActiveId(productId)
+    const p = products.find(x => x.id === productId)
+    if (p && p.prices) {
+      const firstAvailableWeight = Object.keys(SIZE_CONFIG).find(w => p.prices[w] > 0) || 'g250'
+      setSelectedWeight(firstAvailableWeight)
+    }
     setPanelOpen(true)
-  }, [])
+  }, [products])
+
+  const filteredProducts = products.filter(p => (bulkEnabled || whitelabelEnabled) ? p.productType === activeTab : p.productType === 'RETAIL')
 
   const handleQuantityChangeForWeightAndGrind = (wKey, grindOption, dir) => {
     const p = products.find(x => x.id === activeId)
@@ -124,8 +139,10 @@ export default function CatalogPage({ roaster }) {
       const currentCartWeight = cartItemsForProduct.reduce((sum, item) => sum + (SIZE_CONFIG[item.weight].kg * item.quantity), 0)
       const currentRemaining = Math.max(0, p.inventoryKg - currentCartWeight)
 
+      const stepQty = (dir > 0 && !prev.find(i => i.productId === activeId && i.weight === wKey && i.grind === grindOption) && p.productType !== 'RETAIL') ? p.minWeightKg : 1
+
       if (dir > 0) {
-        const itemWeight = SIZE_CONFIG[wKey].kg
+        const itemWeight = SIZE_CONFIG[wKey].kg * stepQty
         if (currentRemaining < itemWeight) {
           alert(`No hay suficiente stock disponible. Restante: ${currentRemaining.toFixed(2).replace(/\.00$/, '')} kg`)
           return prev
@@ -134,7 +151,11 @@ export default function CatalogPage({ roaster }) {
 
       const existing = prev.find(i => i.productId === activeId && i.weight === wKey && i.grind === grindOption)
       if (existing) {
-        const nextQty = existing.quantity + dir
+        let nextQty = existing.quantity + dir
+        if (dir < 0 && nextQty > 0 && nextQty < (p.productType !== 'RETAIL' ? p.minWeightKg : 1)) {
+          nextQty = 0 // Si bajamos del minimo, remover del carrito
+        }
+
         if (nextQty <= 0) {
           const next = prev.filter(i => !(i.productId === activeId && i.weight === wKey && i.grind === grindOption))
           if (next.length === 0) {
@@ -145,15 +166,49 @@ export default function CatalogPage({ roaster }) {
         }
         return prev.map(i => (i.productId === activeId && i.weight === wKey && i.grind === grindOption) ? { ...i, quantity: nextQty } : i)
       } else if (dir > 0) {
-        return [...prev, { productId: activeId, weight: wKey, grind: grindOption, quantity: 1 }]
+        return [...prev, { productId: activeId, weight: wKey, grind: grindOption, quantity: stepQty }]
       }
       return prev
     })
   }
 
-  const removeFromCart = (productId, weight, grind) => {
+  const handleExactQuantitySet = (wKey, grindOption, newQty) => {
+    const p = products.find(x => x.id === activeId)
+    if (!p) return
+
     setCart(prev => {
-      const next = prev.filter(i => !(i.productId === productId && i.weight === weight && i.grind === grind))
+      if (newQty <= 0) {
+        const next = prev.filter(i => !(i.productId === activeId && i.weight === wKey && i.grind === grindOption))
+        if (next.length === 0 && prev.length === 1 && prev[0].productId === activeId) {
+          setPanelOpen(false)
+          setActiveId(null)
+        }
+        return next
+      }
+
+      const cartItemsForProduct = prev.filter(item => item.productId === activeId)
+      const otherCartWeight = cartItemsForProduct
+        .filter(i => !(i.weight === wKey && i.grind === grindOption))
+        .reduce((sum, item) => sum + (SIZE_CONFIG[item.weight].kg * item.quantity), 0)
+
+      const itemWeight = SIZE_CONFIG[wKey].kg * newQty
+      if (p.inventoryKg < otherCartWeight + itemWeight) {
+        alert(`No hay suficiente stock. Disponible: ${(p.inventoryKg - otherCartWeight).toFixed(2).replace(/\.00$/, '')} kg para esta opción.`)
+        return prev
+      }
+
+      const existing = prev.find(i => i.productId === activeId && i.weight === wKey && i.grind === grindOption)
+      if (existing) {
+        return prev.map(i => (i.productId === activeId && i.weight === wKey && i.grind === grindOption) ? { ...i, quantity: newQty } : i)
+      } else {
+        return [...prev, { productId: activeId, weight: wKey, grind: grindOption, quantity: newQty }]
+      }
+    })
+  }
+
+  const removeFromCart = (productId, wKey, grindOption) => {
+    setCart(prev => {
+      const next = prev.filter(i => !(i.productId === productId && i.weight === wKey && i.grind === grindOption))
       if (next.length === 0) {
         setPanelOpen(false)
         setActiveId(null)
@@ -255,16 +310,78 @@ export default function CatalogPage({ roaster }) {
 
       {/* Product list */}
       <main style={{
-        flex: 1, overflowY: 'auto', padding: '1rem 0.9rem',
+        flex: 1, overflowY: 'auto',
         paddingBottom: panelVisible ? '160px' : '1rem',
         transition: 'padding-bottom 0.3s',
       }}>
-        {loading ? (
+        {(bulkEnabled || whitelabelEnabled) && (
+          <div style={{ display: 'flex', width: '100%', background: 'var(--bg)', borderBottom: '1px solid var(--glass-border)' }}>
+            <button 
+              onClick={() => setActiveTab('RETAIL')}
+              style={{
+                flex: 1,
+                background: activeTab === 'RETAIL' ? 'var(--text-primary)' : 'transparent',
+                border: 'none',
+                color: activeTab === 'RETAIL' ? 'var(--bg)' : 'var(--text-primary)',
+                borderRadius: '0 0 16px 16px',
+                padding: '0.8rem 0.5rem', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: '0.75rem', fontWeight: 600,
+                transition: 'all 0.2s', whiteSpace: 'nowrap'
+              }}
+            >
+              Café Tostado
+            </button>
+
+            {bulkEnabled && (
+              <button 
+                onClick={() => setActiveTab('BULK')}
+                style={{
+                  flex: 1,
+                  background: activeTab === 'BULK' ? 'var(--text-primary)' : 'transparent',
+                  border: 'none',
+                  color: activeTab === 'BULK' ? 'var(--bg)' : 'var(--text-primary)',
+                  borderRadius: '0 0 16px 16px',
+                  padding: '0.8rem 0.5rem', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: '0.75rem', fontWeight: 600,
+                  transition: 'all 0.2s', whiteSpace: 'nowrap'
+                }}
+              >
+                A Granel
+              </button>
+            )}
+
+            {whitelabelEnabled && (
+              <button 
+                onClick={() => setActiveTab('WHITELABEL')}
+                style={{
+                  flex: 1,
+                  background: activeTab === 'WHITELABEL' ? 'var(--text-primary)' : 'transparent',
+                  border: 'none',
+                  color: activeTab === 'WHITELABEL' ? 'var(--bg)' : 'var(--text-primary)',
+                  borderRadius: '0 0 16px 16px',
+                  padding: '0.8rem 0.5rem', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: '0.75rem', fontWeight: 600,
+                  transition: 'all 0.2s', whiteSpace: 'nowrap'
+                }}
+              >
+                Marca Blanca
+              </button>
+            )}
+          </div>
+        )}
+        
+        {/* Contenedor interno para los productos para compensar el padding removido del main */}
+        <div style={{ padding: '1rem 0.9rem' }}>
+          {loading ? (
           <SkeletonCards />
-        ) : products.length === 0 ? (
+        ) : filteredProducts.length === 0 ? (
           <EmptyState />
         ) : (
-          products.map((p, i) => {
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.8rem' }}>
+            {filteredProducts.map((p, i) => {
             const cartItemsForProduct = cart.filter(c => c.productId === p.id)
             const cartWeight = cartItemsForProduct.reduce((sum, item) => sum + (SIZE_CONFIG[item.weight].kg * item.quantity), 0)
             const remainingStock = Math.max(0, p.inventoryKg - cartWeight)
@@ -283,10 +400,12 @@ export default function CatalogPage({ roaster }) {
                 }}
               />
             )
-          })
+          })}
+          </div>
         )}
+        </div>
 
-        {!loading && products.length > 0 && (
+        {!loading && filteredProducts.length > 0 && (
           <footer style={{
             marginTop: '3rem',
             borderTop: '1px solid var(--glass-border)',
@@ -391,27 +510,58 @@ export default function CatalogPage({ roaster }) {
           }
 
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', background: 'var(--bg)', minHeight: '100%' }}>
-              {/* Header verde premium */}
-              <div className="drawer-green-header" style={isCustomImg ? { height: '50vh', maxHeight: 'none', background: 'transparent', paddingBottom: 0 } : {}}>
-                <img src={bagImg} className={isCustomImg ? "drawer-custom-image" : "drawer-bag-image"} alt="Coffee package" />
+            <div style={{ display: 'flex', flexDirection: 'column', background: 'var(--bg)', minHeight: '100%', position: 'relative' }}>
+              
+              {/* Botón flotante para cerrar (Sticky) */}
+              <div style={{ position: 'sticky', top: '1rem', zIndex: 100, width: '100%', height: 0, display: 'flex', justifyContent: 'flex-end', paddingRight: '1rem' }}>
+                <button 
+                  onClick={() => {
+                    setPanelOpen(false)
+                    setActiveId(null)
+                  }}
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.95)',
+                    backdropFilter: 'blur(8px)',
+                    border: '1px solid rgba(0,0,0,0.05)',
+                    borderRadius: '50%',
+                    width: '38px',
+                    height: '38px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    color: '#1A1A1A',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                    transition: 'var(--t)'
+                  }}
+                  title="Volver al catálogo"
+                >
+                  <svg viewBox="0 0 20 20" fill="currentColor" width="20" height="20">
+                    <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                  </svg>
+                </button>
               </div>
 
-              {/* Tarjeta de detalles blanca superpuesta */}
-              <div className="drawer-details-card" style={isCustomImg ? { marginTop: 0, flex: 1 } : { flex: 1 }}>
+              {/* Image Area - Flat cream background */}
+              <div style={{ height: '40vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-card)', position: 'relative', overflow: 'hidden' }}>
+                <img src={bagImg} alt="Coffee package" style={{ height: '90%', width: 'auto', objectFit: 'contain', zIndex: 1 }} />
+              </div>
+
+              {/* Product Details Area */}
+              <div style={{ flex: 1, background: 'var(--bg)', padding: '1.5rem 1.4rem', borderTopLeftRadius: 'var(--r-xl)', borderTopRightRadius: 'var(--r-xl)', marginTop: '-1rem', zIndex: 2, position: 'relative' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
                   <div>
-                    <h2 className="drawer-title">{activeProduct.variety}</h2>
-                    <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.4rem', flexWrap: 'wrap' }}>
-                      <span className="tag tag-region">{activeProduct.region}</span>
-                      <span className="tag tag-default">{activeProduct.process}</span>
-                      <span className="tag tag-default">{activeProduct.altitude}</span>
+                    <h2 style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 0.2rem 0', letterSpacing: '-0.02em' }}>{activeProduct.variety}</h2>
+                    <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: '0 0 1rem 0', fontWeight: 500 }}>{activeProduct.name}</p>
+                    <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                      <span className="tag" style={{ background: 'var(--bg-card-2)', color: 'var(--text-primary)' }}>{activeProduct.region}</span>
+                      <span className="tag" style={{ background: 'var(--bg-card-2)', color: 'var(--text-primary)' }}>{activeProduct.process}</span>
+                      <span className="tag" style={{ background: 'var(--bg-card-2)', color: 'var(--text-primary)' }}>{activeProduct.altitude}</span>
                       <span className="tag" style={{
-                        background: remainingStock <= 2 ? 'rgba(219, 68, 85, 0.1)' : remainingStock <= 8 ? 'rgba(240, 173, 78, 0.1)' : 'rgba(0, 92, 56, 0.08)',
-                        color: remainingStock <= 2 ? '#db4455' : remainingStock <= 8 ? '#f0ad4e' : 'var(--tag-region-text)',
-                        borderColor: remainingStock <= 2 ? 'rgba(219, 68, 85, 0.2)' : remainingStock <= 8 ? 'rgba(240, 173, 78, 0.2)' : 'rgba(0, 92, 56, 0.15)',
+                        background: remainingStock <= 2 ? 'rgba(219, 68, 85, 0.1)' : 'var(--bg-card-2)',
+                        color: remainingStock <= 2 ? '#db4455' : 'var(--text-primary)'
                       }}>
-                        {remainingStock <= 2 ? 'Agotado' : `${remainingStock.toFixed(2).replace(/\.00$/, '')} kg disponible`}
+                        {remainingStock <= 2 ? 'Agotado' : `${remainingStock.toFixed(2).replace(/\.00$/, '')} kg`}
                       </span>
                       {activeProduct.roastDate && (
                         <span className="tag" style={{
@@ -424,40 +574,11 @@ export default function CatalogPage({ roaster }) {
                       )}
                     </div>
                   </div>
-                  <button 
-                    onClick={() => {
-                      setPanelOpen(false)
-                      setActiveId(null)
-                    }}
-                    style={{
-                      background: 'var(--bg-card-2)',
-                      border: 'none',
-                      borderRadius: '50%',
-                      width: '32px',
-                      height: '32px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      color: 'var(--text-primary)',
-                      flexShrink: 0,
-                      marginTop: '0.2rem',
-                      transition: 'var(--t)'
-                    }}
-                    title="Volver al catálogo"
-                  >
-                    <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18">
-                      <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                    </svg>
-                  </button>
                 </div>
 
-                <p className="drawer-subtitle">
-                  Caficultor: {activeProduct.name} {activeProduct.lot ? `· Finca: ${activeProduct.lot}` : ''}
-                </p>
                 {activeProduct.notes && (
-                  <p className="drawer-notes">
-                    Notas de cata: "{activeProduct.notes}"
+                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.5, marginTop: '1rem', fontStyle: 'italic' }}>
+                    "{activeProduct.notes}"
                   </p>
                 )}
 
@@ -470,55 +591,94 @@ export default function CatalogPage({ roaster }) {
                     Configura tu pedido
                   </span>
                   
-                  {Object.entries(SIZE_CONFIG).map(([wKey, cfg]) => {
+                  {/* Selector de Pesos (Tabs) */}
+                  <div style={{ display: 'flex', gap: '0.6rem', marginBottom: '1rem', overflowX: 'auto', paddingBottom: '0.4rem', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                    {Object.entries(SIZE_CONFIG).map(([wKey, cfg]) => {
+                      if (!activeProduct.prices[wKey] || activeProduct.prices[wKey] <= 0) return null
+                      const isSelected = selectedWeight === wKey
+                      return (
+                        <button
+                          key={wKey}
+                          onClick={() => setSelectedWeight(wKey)}
+                          style={{
+                            background: isSelected ? 'var(--text-primary)' : 'transparent',
+                            color: isSelected ? 'var(--bg)' : 'var(--text-primary)',
+                            border: `1px solid ${isSelected ? 'var(--text-primary)' : 'var(--glass-border)'}`,
+                            padding: '0.3rem 0.8rem', borderRadius: '16px', fontSize: '0.75rem', fontWeight: 600,
+                            cursor: 'pointer', whiteSpace: 'nowrap', transition: 'all 0.2s'
+                          }}
+                        >
+                          {cfg.label}
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  {/* Configuración del Peso Seleccionado */}
+                  {selectedWeight && activeProduct.prices[selectedWeight] > 0 && (() => {
+                    const wKey = selectedWeight
                     let unitPrice = activeProduct.prices[wKey] || 0
-                    if (unitPrice <= 0) return null
                     if (activeProduct.isOffer) unitPrice = Math.round(unitPrice * (1 - activeProduct.offerDiscount))
 
                     return (
-                      <div key={wKey} style={{
-                        background: isDark ? '#2E2D35' : '#FAF6EE',
-                        border: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(80, 37, 20, 0.12)'}`,
-                        boxShadow: isDark ? 'none' : '0 2px 8px rgba(80, 37, 20, 0.03)',
-                        borderRadius: 'var(--r-sm)', padding: '0.4rem 0.7rem',
-                        display: 'flex', flexDirection: 'column', gap: '0.3rem'
-                      }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontSize: '0.72rem', fontWeight: 500, color: 'var(--text-muted)' }}>{cfg.label}</span>
-                          <span style={{ fontSize: '0.88rem', color: 'var(--gold)', fontWeight: 800 }}>${unitPrice.toLocaleString()} c/u</span>
+                      <div style={{ marginBottom: '1.2rem', padding: '1rem', background: 'var(--bg-card-2)', borderRadius: 'var(--r-md)', border: '1px solid var(--glass-border)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' }}>Precio unidad</span>
+                          <span style={{ fontSize: '1.4rem', color: 'var(--text-primary)', fontWeight: 700 }}>${unitPrice.toLocaleString()}</span>
                         </div>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                           {['Grano', 'Molido'].map(g => {
                             const cartItem = cart.find(i => i.productId === activeId && i.weight === wKey && i.grind === g)
                             const qty = cartItem ? cartItem.quantity : 0
-                            const active = qty > 0
 
                             return (
                               <div key={g} style={{
                                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                                background: active ? 'var(--gold-dim)' : 'rgba(0,0,0,0.02)',
-                                border: `1px solid ${active ? 'var(--gold)' : 'var(--glass-border)'}`,
-                                borderRadius: '8px', padding: '0.22rem 0.45rem', transition: 'var(--t)'
+                                background: 'transparent',
+                                border: 'none',
+                                padding: '0'
                               }}>
-                                <span style={{ fontSize: '0.66rem', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center' }}>
+                                <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--text-primary)' }}>
                                   {g}
                                 </span>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                                   <button
                                     type="button"
                                     onClick={() => handleQuantityChangeForWeightAndGrind(wKey, g, -1)}
-                                    style={{ background: 'none', border: 'none', color: 'var(--text-primary)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                    style={{ 
+                                      background: 'none', border: '1px solid var(--text-muted)', color: 'var(--text-primary)', 
+                                      width: 24, height: 24, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', 
+                                      fontSize: '0.9rem', cursor: 'pointer', opacity: qty > 0 ? 1 : 0.3
+                                    }}
                                   >
-                                    —
+                                    -
                                   </button>
-                                  <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-primary)', minWidth: 10, textAlign: 'center' }}>
-                                    {qty}
-                                  </span>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    value={qty === 0 ? '' : qty}
+                                    placeholder="0"
+                                    onChange={(e) => {
+                                      let val = parseInt(e.target.value, 10)
+                                      if (isNaN(val) || val < 0) val = 0
+                                      handleExactQuantitySet(wKey, g, val)
+                                    }}
+                                    style={{
+                                      width: '44px', textAlign: 'center', background: 'transparent',
+                                      border: 'none', color: 'var(--text-primary)',
+                                      fontSize: '1rem', fontWeight: 700, outline: 'none',
+                                      WebkitAppearance: 'none', margin: 0, padding: 0
+                                    }}
+                                  />
                                   <button
                                     type="button"
                                     onClick={() => handleQuantityChangeForWeightAndGrind(wKey, g, 1)}
-                                    style={{ background: 'none', border: 'none', color: 'var(--text-primary)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                    style={{ 
+                                      background: 'none', border: '1px solid var(--text-primary)', color: 'var(--text-primary)', 
+                                      width: 28, height: 28, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', 
+                                      fontSize: '1rem', cursor: 'pointer'
+                                    }}
                                   >
                                     +
                                   </button>
@@ -529,7 +689,7 @@ export default function CatalogPage({ roaster }) {
                         </div>
                       </div>
                     )
-                  })}
+                  })()}
                 </div>
 
                 {/* Resumen del pedido si hay otros ítems */}
@@ -587,7 +747,7 @@ export default function CatalogPage({ roaster }) {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '1rem' }}>
                   <div>
                     <div style={{ fontSize: '0.52rem', fontWeight: 600, letterSpacing: '0.1em', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total pedido</div>
-                    <div style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1.1 }}>
+                    <div style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1.1 }}>
                       ${total.toLocaleString()}
                     </div>
                   </div>
@@ -630,7 +790,7 @@ export default function CatalogPage({ roaster }) {
               <div>
                 <div style={{ fontSize: '0.52rem', fontWeight: 700, letterSpacing: '0.14em',
                   color: 'var(--gold)', textTransform: 'uppercase' }}>Tu pedido</div>
-                <div style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--text-primary)' }}>
+                <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                   ${total.toLocaleString()}
                 </div>
               </div>
@@ -695,7 +855,7 @@ export default function CatalogPage({ roaster }) {
                 <div>
                   <div style={{ fontSize: '0.52rem', fontWeight: 700, letterSpacing: '0.1em',
                     color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total final</div>
-                  <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)',
+                  <div style={{ fontSize: '1.65rem', fontWeight: 700, color: 'var(--text-primary)',
                     letterSpacing: '-0.02em', lineHeight: 1.1 }}>${total.toLocaleString()}</div>
                 </div>
                 <button onClick={handleOrderSubmit} style={{
@@ -734,7 +894,7 @@ function SelectBtn({ active, onClick, children }) {
         padding: '0.6rem 0.4rem',
         borderRadius: 'var(--r-sm)',
         fontSize: '0.74rem',
-        fontWeight: active ? 800 : 600,
+        fontWeight: active ? 700 : 500,
         fontFamily: 'Montserrat, sans-serif',
         textAlign: 'center',
         cursor: 'pointer',

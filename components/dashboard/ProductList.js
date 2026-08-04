@@ -14,7 +14,7 @@ export default function ProductList({ products, handleStartEdit, handleDelete })
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
       {products.map(p => {
-        const validPrices = [p.price_250, p.price_340, p.price_500].filter(v => v > 0)
+        const validPrices = [p.price_250, p.price_340, p.price_500, p.price_2500, p.price_per_kg].filter(v => v > 0)
         const base = validPrices.length > 0 ? Math.min(...validPrices) : 0
         const displayPrice = p.is_offer ? Math.round(base * (1 - p.offer_discount)) : base
         const formatPrice = (val) => '$' + val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")
@@ -49,7 +49,7 @@ export default function ProductList({ products, handleStartEdit, handleDelete })
   
             {/* Card Top: Variety and Grower/Lot Title Hierarchy */}
             <div style={{ marginBottom: '0.1rem', paddingRight: '3.8rem' }}>
-              <h3 style={{ fontSize: '0.98rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '0.01em', lineHeight: 1.25 }}>
+              <h3 style={{ fontSize: '0.98rem', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '0.01em', lineHeight: 1.25 }}>
                 {p.variety}
               </h3>
               <p style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', fontWeight: 600, margin: '0.05rem 0 0.25rem 0' }}>
@@ -93,7 +93,7 @@ export default function ProductList({ products, handleStartEdit, handleDelete })
             }}>
               <div style={{ 
                 display: 'flex', alignItems: 'center', gap: '0.35rem',
-                fontSize: '0.55rem', fontWeight: 800, textTransform: 'uppercase',
+                fontSize: '0.55rem', fontWeight: 700, textTransform: 'uppercase',
                 letterSpacing: '0.06em', color: 'var(--text-muted)' 
               }}>
                 <span style={{
@@ -105,7 +105,7 @@ export default function ProductList({ products, handleStartEdit, handleDelete })
               
               <div style={{ textAlign: 'right', display: 'flex', alignItems: 'baseline', gap: '0.15rem', justifyContent: 'flex-end' }}>
                 <span style={{ fontSize: '0.48rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>desde</span>
-                <div style={{ fontSize: '1.18rem', fontWeight: 900, color: 'var(--gold)', letterSpacing: '-0.02em', lineHeight: 1 }}>
+                <div style={{ fontSize: '1.18rem', fontWeight: 700, color: 'var(--gold)', letterSpacing: '-0.02em', lineHeight: 1 }}>
                   {formatPrice(displayPrice)}
                 </div>
               </div>

@@ -35,5 +35,12 @@ export default async function DashboardPage() {
     .eq('roaster_id', roaster.id)
     .order('created_at', { ascending: true })
 
-  return <DashboardClient initialRoaster={roaster} initialProducts={products || []} />
+  // Get settings for B2B etc
+  const { data: settings } = await supabase
+    .from('roaster_settings')
+    .select('*')
+    .eq('roaster_id', roaster.id)
+    .single()
+
+  return <DashboardClient initialRoaster={roaster} initialProducts={products || []} initialSettings={settings || {}} />
 }

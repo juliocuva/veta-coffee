@@ -2,31 +2,24 @@ export default function CatalogProductCard({ product: p, remainingStock, isInCar
   const validPrices = Object.values(p.prices).filter(v => v > 0)
   const base = validPrices.length > 0 ? Math.min(...validPrices) : 0
   const displayPrice = p.isOffer ? Math.round(base * (1 - p.offerDiscount)) : base
-  const stockClass = remainingStock <= 2 ? 'out' : remainingStock <= 8 ? 'low' : ''
-  const stockLabel = remainingStock <= 2 
-    ? 'AGOTADO' 
-    : remainingStock <= 8 
-      ? `SOLO ${remainingStock.toFixed(2).replace(/\.00$/, '')}KG` 
-      : `${remainingStock.toFixed(2).replace(/\.00$/, '')}KG DISPONIBLE`
-
   const formatPrice = (val) => '$' + val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")
 
-  // Dynamic colors for differentiation based on process (unified to green-tinted Bourbon tone)
-  let cardBg = 'var(--bg-card)'
-  let cardBorder = 'var(--glass-border)'
-  const cardShadow = isDark
-    ? '0 4px 16px rgba(0, 0, 0, 0.35)'
-    : '0 4px 14px rgba(80, 37, 20, 0.05)'
-  
-  if (!isInCart) {
-    cardBg = isDark 
-      ? 'linear-gradient(145deg, #1A2D23 0%, #111E17 100%)' 
-      : 'linear-gradient(145deg, #F5FAF6 0%, #E5F1EB 100%)'
-    cardBorder = isDark ? 'rgba(111, 207, 151, 0.25)' : 'rgba(0, 92, 56, 0.2)'
-  } else {
-    cardBg = 'linear-gradient(145deg, var(--bg-card) 0%, rgba(80,37,20,0.35) 100%)'
-    cardBorder = 'var(--gold)'
+  // Determine Image
+  let isCustomImg = !!p.imageUrl
+  let bagImg = p.imageUrl
+  if (!bagImg) {
+    bagImg = '/bag-lavado.png'
+    const proc = (p.process || '').toLowerCase()
+    if (proc.includes('honey')) bagImg = '/bag-honey.png'
+    else if (proc.includes('natural')) bagImg = '/bag-natural.png'
   }
+
+  // Styles based on light/dark mode for the minimal UI
+  const cardBg = isDark ? 'var(--bg-card)' : '#FFFFFF'
+  const imgBoxBg = isDark ? 'var(--bg-card-2)' : '#F9F6F0'
+  const borderColor = isDark ? 'var(--glass-border)' : 'transparent'
+  const textColor = isDark ? 'var(--text-primary)' : '#1A1A1A'
+  const subtitleColor = isDark ? 'var(--text-muted)' : '#8A8A8A'
 
   return (
     <div
@@ -34,72 +27,79 @@ export default function CatalogProductCard({ product: p, remainingStock, isInCar
       style={{
         position: 'relative',
         background: cardBg,
-        border: `1px solid ${cardBorder}`,
-        borderRadius: 'var(--r-lg)',
-        padding: '0.8rem 1.0rem',
+        border: `1px solid ${borderColor}`,
+        borderRadius: 'var(--r-xl)',
+        padding: '0.6rem',
         marginBottom: '0.5rem',
         cursor: 'pointer',
-        transition: 'var(--t)',
-        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '0.8rem',
         animation: `cardIn 0.4s var(--smooth) ${animDelay}s backwards`,
-        boxShadow: isInCart ? '0 0 0 1px rgba(211,178,127,0.2), 0 8px 24px rgba(0,0,0,0.4)' : cardShadow,
+        boxShadow: isInCart ? '0 0 0 2px var(--text-primary)' : (isDark ? 'none' : '0 4px 16px rgba(0,0,0,0.04)'),
+        transition: 'transform 0.2s, box-shadow 0.2s'
       }}
     >
-      {isInCart && (
-        <div style={{
-          position: 'absolute', top: '0.85rem', right: '0.85rem',
-          background: 'var(--gold)', color: '#1F1E24',
-          width: 26, height: 26, borderRadius: '50%',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: '0.7rem', fontWeight: 900,
-          animation: 'popIn 0.35s var(--spring)',
-          zIndex: 5,
-        }}>✓</div>
-      )}
-
-      {/* Card Top: Variety */}
-      <div style={{ marginBottom: '0.3rem', paddingRight: isInCart ? '2.5rem' : 0 }}>
-        <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '0.01em', lineHeight: 1.3 }}>
-          {p.variety}
-        </h3>
-      </div>
-
-      {/* Row 2: Metadata tags (Region, Process) */}
-      <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
-        <span className="tag tag-region">
-          {p.region}
-        </span>
-        <span className="tag tag-default">
-          {p.process}
-        </span>
+      {/* Image Box */}
+      <div style={{
+        background: imgBoxBg,
+        borderRadius: 'var(--r-lg)',
+        width: '100%',
+        paddingTop: '100%', // perfect square aspect ratio
+        position: 'relative',
+        overflow: 'hidden'
+      }}>
+        <img 
+          src={bagImg} 
+          alt={p.variety} 
+          style={{
+            position: 'absolute',
+            top: '5%',
+            left: '5%',
+            width: '90%',
+            height: '90%',
+            objectFit: isCustomImg ? 'cover' : 'contain',
+            borderRadius: isCustomImg ? 'var(--r-md)' : '0'
+          }} 
+        />
         {p.isOffer && (
-          <span className="tag tag-offer">
-            −{Math.round(p.offerDiscount * 100)}% oferta
-          </span>
+          <div style={{
+            position: 'absolute', top: 8, left: 8,
+            background: 'var(--text-primary)', color: '#fff',
+            fontSize: '0.65rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '10px'
+          }}>
+            -{Math.round(p.offerDiscount * 100)}%
+          </div>
         )}
       </div>
 
-      {/* Divider and bottom section (always visible) */}
-      <div style={{
-        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-        paddingTop: '0.6rem',
-        borderTop: '1px solid var(--glass-border)',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem',
-          fontSize: '0.58rem', fontWeight: 800, textTransform: 'uppercase',
-          letterSpacing: '0.07em', color: 'var(--text-muted)' }}>
-          <span style={{
-            width: 6, height: 6, borderRadius: '50%', flexShrink: 0,
-            background: stockClass === 'out' ? 'var(--danger)' : stockClass === 'low' ? 'var(--gold)' : 'var(--green)',
-          }} />
-          {stockLabel}
-        </div>
-        
-        <div style={{ textAlign: 'right', display: 'flex', alignItems: 'baseline', gap: '0.2rem', justifyContent: 'flex-end' }}>
-          <span style={{ fontSize: '0.52rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>desde</span>
-          <div style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--gold)', letterSpacing: '-0.02em', lineHeight: 1 }}>
+      {/* Info Box */}
+      <div style={{ padding: '0 0.4rem 0.4rem 0.4rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <div>
+          <h3 style={{ fontSize: '1rem', fontWeight: 700, color: textColor, margin: '0 0 0.2rem 0', letterSpacing: '-0.01em' }}>
+            {p.variety}
+          </h3>
+          <p style={{ fontSize: '0.75rem', fontWeight: 500, color: subtitleColor, margin: '0 0 0.6rem 0' }}>
+            {p.process} {p.region ? `· ${p.region}` : ''}
+          </p>
+          <div style={{ fontSize: '1.1rem', fontWeight: 700, color: textColor, letterSpacing: '-0.02em' }}>
             {formatPrice(displayPrice)}
           </div>
+        </div>
+
+        {/* Add Button */}
+        <div style={{
+          width: 32, height: 32, borderRadius: '50%',
+          background: textColor, color: isDark ? '#1A1A1A' : '#FFFFFF',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          flexShrink: 0,
+          boxShadow: '0 4px 10px rgba(0,0,0,0.1)'
+        }}>
+          {isInCart ? (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          ) : (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          )}
         </div>
       </div>
     </div>

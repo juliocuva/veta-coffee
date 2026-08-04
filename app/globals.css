@@ -5,60 +5,60 @@
   --logo-gray:   #939598;
 
   /* Brand Palette - Light Mode Default */
-  --bg:          #F4F7F6;
+  --bg:          #F9F6F0;
   --bg-card:     #FFFFFF;
-  --bg-card-2:   #EAF1EF;
-  --green:       #006056;
-  --green-dim:   rgba(0, 96, 86, 0.08);
-  --green-glow:  rgba(0, 96, 86, 0.2);
-  --brown:       #051730;
-  --brown-dim:   rgba(5, 23, 48, 0.12);
-  --taupe:       #5C738A;
-  --taupe-dim:   rgba(92, 115, 138, 0.08);
-  --gold:        #939598;
-  --gold-dim:    rgba(147, 149, 152, 0.08);
-  --gold-glow:   rgba(147, 149, 152, 0.2);
+  --bg-card-2:   #F4EFE6;
+  --green:       #1A1A1A;
+  --green-dim:   #F9F6F0;
+  --green-glow:  rgba(26, 26, 26, 0.1);
+  --brown:       #1A1A1A;
+  --brown-dim:   #F9F6F0;
+  --taupe:       #7D7D7D;
+  --taupe-dim:   #F5F5F5;
+  --gold:        #1A1A1A;
+  --gold-dim:    #F9F6F0;
+  --gold-glow:   rgba(26, 26, 26, 0.1);
 
   /* Text */
-  --text-primary:   #051730;  /* High contrast navy */
-  --text-secondary: #2C3E50;  /* High contrast medium-dark navy */
-  --text-muted:     #5A6A7A;  /* High contrast dark taupe for small details */
+  --text-primary:   #1A1A1A;
+  --text-secondary: #4A4A4A;
+  --text-muted:     #8A8A8A;
 
   /* Badges & Tags */
-  --tag-region-text:   #006056;  /* Deep green */
-  --tag-region-bg:     rgba(0, 96, 86, 0.08);
-  --tag-default-text:  #051730;  /* Deep navy */
-  --tag-default-bg:    rgba(5, 23, 48, 0.07);
-  --tag-offer-text:    #006056;  /* Deep teal */
-  --tag-offer-bg:      rgba(0, 96, 86, 0.12);
+  --tag-region-text:   #1A1A1A;
+  --tag-region-bg:     #F9F6F0;
+  --tag-default-text:  #4A4A4A;
+  --tag-default-bg:    #F5F5F5;
+  --tag-offer-text:    #FFFFFF;
+  --tag-offer-bg:      #1A1A1A;
 
   /* Select Buttons (Gramaje, Molienda) */
-  --btn-select-bg:            rgba(5, 23, 48, 0.04);
-  --btn-select-border:        rgba(5, 23, 48, 0.1);
-  --btn-select-text:          #2C3E50;
-  --btn-select-hover-bg:      rgba(5, 23, 48, 0.08);
-  --btn-select-hover-text:    #006056;
-  --btn-select-active-bg:     linear-gradient(135deg, var(--gold), #7A7C7F);
-  --btn-select-active-border: var(--gold);
+  --btn-select-bg:            #F9F6F0;
+  --btn-select-border:        #EAEAEA;
+  --btn-select-text:          #1A1A1A;
+  --btn-select-hover-bg:      #F4EFE6;
+  --btn-select-hover-text:    #1A1A1A;
+  --btn-select-active-bg:     #1A1A1A;
+  --btn-select-active-border: #1A1A1A;
   --btn-select-active-text:   #FFFFFF;
 
   /* Semantic */
-  --success:     #006056;
-  --danger:      #C0392B;
-  --warning:     #F39C12;
+  --success:     #1A1A1A;
+  --danger:      #D93838;
+  --warning:     #E59700;
   --wa-green:    #25D366;
 
-  /* Glass */
-  --glass:       rgba(5, 23, 48, 0.02);
-  --glass-border:rgba(5, 23, 48, 0.09);
+  /* Solid Borders instead of Glass */
+  --glass:       #FFFFFF;
+  --glass-border:#F0F0F0;
 
   /* Body background & shadows - Light */
-  --body-bg:       #F4F7F6;
-  --body-radial-1: rgba(0, 96, 86, 0.04);
-  --body-radial-2: rgba(5, 23, 48, 0.06);
-  --shadow-color:  rgba(5, 23, 48, 0.12);
-  --shadow-glow:   rgba(0, 96, 86, 0.03);
-  --shadow-border: rgba(0, 0, 0, 0.05);
+  --body-bg:       #F9F6F0;
+  --body-radial-1: transparent;
+  --body-radial-2: transparent;
+  --shadow-color:  rgba(0, 0, 0, 0.04);
+  --shadow-glow:   transparent;
+  --shadow-border: transparent;
 
   --panel-bg:      rgba(244, 247, 246, 0.92);
   --login-glow:    rgba(0, 96, 86, 0.05);
@@ -160,6 +160,26 @@ body.dark-theme {
   padding: 0;
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+/* Global Premium Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--glass-border);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--taupe-dim);
 }
 
 html, body {
@@ -674,8 +694,9 @@ html:has(.landing-container) {
   --tag-offer-text: #01212B;
 }
 
-[data-theme="dark"][data-palette="citrico"],
-[data-palette="citrico"] [data-theme="dark"] {
+body.dark-theme[data-palette="citrico"],
+[data-palette="citrico"] .dark-theme,
+body.dark-theme [data-palette="citrico"] {
   --green: #FFD134; 
   --green-dim: rgba(255, 209, 52, 0.15);
   --green-glow: rgba(255, 209, 52, 0.3);
@@ -701,8 +722,9 @@ html:has(.landing-container) {
   --tag-offer-text: #D94169;
 }
 
-[data-theme="dark"][data-palette="berries"],
-[data-palette="berries"] [data-theme="dark"] {
+body.dark-theme[data-palette="berries"],
+[data-palette="berries"] .dark-theme,
+body.dark-theme [data-palette="berries"] {
   --green: #F25E3D;
   --green-dim: rgba(242, 94, 61, 0.15);
   --green-glow: rgba(242, 94, 61, 0.3);

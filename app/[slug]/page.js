@@ -31,7 +31,11 @@ export default async function SlugPage({ params }) {
     .eq('slug', slug)
     .single()
 
-  if (!roaster) notFound()
+  const { data: settings } = await supabase
+    .from('roaster_settings')
+    .select('*')
+    .eq('roaster_id', roaster.id)
+    .single()
 
-  return <CatalogClient roaster={roaster} />
+  return <CatalogClient roaster={roaster} settings={settings || {}} />
 }

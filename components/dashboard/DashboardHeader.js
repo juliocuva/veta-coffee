@@ -5,13 +5,14 @@ export default function DashboardHeader({
   copied,
   handleCopyLink,
   handleEditProfile,
+  handleLoyaltySettings,
   handleLogout
 }) {
   return (
     <header style={{
       padding: '1.1rem 1.2rem 0.95rem', 
-      background: '#092e1c',
-      borderBottom: '1px solid rgba(110, 207, 151, 0.15)', 
+      background: 'linear-gradient(180deg, var(--bg-card), var(--bg))',
+      borderBottom: '1px solid var(--glass-border)', 
       flexShrink: 0,
       display: 'flex', 
       justifyContent: 'space-between', 
@@ -30,7 +31,7 @@ export default function DashboardHeader({
             fontFamily: 'var(--font-montserrat), sans-serif', 
             fontSize: '1rem', 
             fontWeight: 800, 
-            color: '#6FCF97', 
+            color: 'var(--text-primary)', 
             letterSpacing: '0.04em',
             margin: 0
           }}>
@@ -44,9 +45,9 @@ export default function DashboardHeader({
           onClick={toggleTheme} 
           style={{
             width: 28, height: 28, borderRadius: '50%',
-            background: 'rgba(255, 255, 255, 0.15)', border: '1px solid rgba(255, 255, 255, 0.08)',
+            background: 'var(--glass)', border: '1px solid var(--glass-border)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: '#ffffff', cursor: 'pointer',
+            color: 'var(--text-primary)', cursor: 'pointer',
             transition: 'var(--t)',
           }}
           title="Cambiar tema"
@@ -70,7 +71,7 @@ export default function DashboardHeader({
               border: 'none',
               fontSize: '0.6rem',
               fontWeight: 600,
-              color: 'rgba(255, 255, 255, 0.7)',
+              color: 'var(--text-secondary)',
               cursor: 'pointer',
               transition: 'color 0.2s',
               display: 'inline-flex',
@@ -78,8 +79,8 @@ export default function DashboardHeader({
               gap: '0.3rem',
               padding: '0.2rem'
             }}
-            onMouseEnter={(e) => e.currentTarget.style.color = '#6FCF97'}
-            onMouseLeave={(e) => e.currentTarget.style.color = 'rgba(255, 255, 255, 0.7)'}
+            onMouseEnter={(e) => e.currentTarget.style.color = 'var(--green)'}
+            onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-secondary)'}
           >
             {copied ? (
               <>✅ ¡Copiado!</>
@@ -99,7 +100,7 @@ export default function DashboardHeader({
               border: 'none',
               fontSize: '0.6rem',
               fontWeight: 600,
-              color: 'rgba(255, 255, 255, 0.7)',
+              color: 'var(--text-secondary)',
               cursor: 'pointer',
               transition: 'color 0.2s',
               display: 'inline-flex',
@@ -107,14 +108,39 @@ export default function DashboardHeader({
               gap: '0.3rem',
               padding: '0.2rem'
             }}
-            onMouseEnter={(e) => e.currentTarget.style.color = '#6FCF97'}
-            onMouseLeave={(e) => e.currentTarget.style.color = 'rgba(255, 255, 255, 0.7)'}
+            onMouseEnter={(e) => e.currentTarget.style.color = 'var(--green)'}
+            onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-secondary)'}
             title="Editar Perfil / Datos"
           >
             <svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14">
               <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
             </svg>
             Editar Usuario
+          </button>
+          
+          <button 
+            onClick={handleLoyaltySettings} 
+            style={{
+              background: 'transparent',
+              border: 'none',
+              fontSize: '0.6rem',
+              fontWeight: 600,
+              color: 'var(--text-secondary)',
+              cursor: 'pointer',
+              transition: 'color 0.2s',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.3rem',
+              padding: '0.2rem'
+            }}
+            onMouseEnter={(e) => e.currentTarget.style.color = 'var(--warning)'}
+            onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-secondary)'}
+            title="Módulos Adicionales"
+          >
+            <svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14">
+              <path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+            Módulos
           </button>
           <button 
             onClick={handleLogout} 
@@ -123,7 +149,7 @@ export default function DashboardHeader({
               border: 'none',
               fontSize: '0.6rem',
               fontWeight: 600,
-              color: 'rgba(255, 255, 255, 0.7)',
+              color: 'var(--text-secondary)',
               cursor: 'pointer',
               transition: 'color 0.2s',
               display: 'inline-flex',
@@ -131,8 +157,8 @@ export default function DashboardHeader({
               gap: '0.3rem',
               padding: '0.2rem'
             }}
-            onMouseEnter={(e) => e.currentTarget.style.color = '#FF6B6B'}
-            onMouseLeave={(e) => e.currentTarget.style.color = 'rgba(255, 255, 255, 0.7)'}
+            onMouseEnter={(e) => e.currentTarget.style.color = 'var(--danger)'}
+            onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-secondary)'}
           >
             <svg fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" width="14" height="14">
               <path strokeLinecap="round" strokeLinejoin="round" d="M5.636 5.636a9 9 0 1012.728 0M12 3v9" />

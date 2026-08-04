@@ -9,6 +9,8 @@ import ProductList from '@/components/dashboard/ProductList'
 import AddProductModal from '@/components/dashboard/AddProductModal'
 import EditProductModal from '@/components/dashboard/EditProductModal'
 import ProfileFormModal from '@/components/dashboard/ProfileFormModal'
+import LoyaltySettingsModal from '@/components/dashboard/LoyaltySettingsModal'
+import LoyaltyNotifications from '@/components/dashboard/LoyaltyNotifications'
 
 async function compressImage(file) {
   const options = {
@@ -48,8 +50,10 @@ const formatRoastDate = (dateStr) => {
   return `${match[3]} ${monthNames[parseInt(match[2], 10) - 1]} ${match[1]}`
 }
 
-export default function DashboardClient({ initialRoaster, initialProducts }) {
+export default function DashboardClient({ initialRoaster, initialProducts, initialSettings }) {
   const [products, setProducts] = useState(initialProducts)
+  const [activeTab, setActiveTab] = useState('RETAIL')
+  const [settings, setSettings] = useState(initialSettings)
   const [modalOpen, setModalOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [isOffer, setIsOffer] = useState(false)
@@ -91,6 +95,9 @@ export default function DashboardClient({ initialRoaster, initialProducts }) {
   const [showProfilePassword, setShowProfilePassword] = useState(false)
   const [profileThemePalette, setProfileThemePalette] = useState(initialRoaster.theme_palette || 'default')
   const [savingProfile, setSavingProfile] = useState(false)
+
+  // Loyalty Settings
+  const [loyaltyModalOpen, setLoyaltyModalOpen] = useState(false)
 
   const [copied, setCopied] = useState(false)
   const [isDark, setIsDark] = useState(false)
@@ -337,6 +344,8 @@ export default function DashboardClient({ initialRoaster, initialProducts }) {
       }
     }
 
+    const productType = fd.get('productType') || 'RETAIL'
+
     const newProduct = {
       roaster_id: roaster.id,
       name: fd.get('name'),
@@ -350,10 +359,14 @@ export default function DashboardClient({ initialRoaster, initialProducts }) {
       price_250: parseFormattedPrice(fd.get('price250')),
       price_500: parseFormattedPrice(fd.get('price500')),
       price_340: parseFormattedPrice(fd.get('price340')),
-      inventory_kg: parseFloat(fd.get('inventoryKg') || 20),
+      price_2500: parseFormattedPrice(fd.get('price2500')),
+      inventory_kg: parseFloat(fd.get('inventoryKg') || 0),
       is_offer: isOffer,
       offer_discount: isOffer ? parseInt(fd.get('discount') || 0) / 100 : 0,
-      image_url: imageUrl
+      image_url: imageUrl,
+      product_type: productType,
+      price_per_kg: productType !== 'RETAIL' ? parseFormattedPrice(fd.get('pricePerKg')) : 0,
+      min_weight_kg: productType !== 'RETAIL' ? parseInt(fd.get('minWeightKg') || 1) : 1
     }
 
     const { data, error } = await supabase
@@ -421,6 +434,8 @@ export default function DashboardClient({ initialRoaster, initialProducts }) {
     // Extract numbers safely
     const cleanAltitude = fd.get('altitude').replace(' msnm', '')
 
+    const productType = fd.get('productType') || 'RETAIL'
+
     const updatedProduct = {
       name: fd.get('name'),
       lot: fd.get('lot'),
@@ -433,10 +448,14 @@ export default function DashboardClient({ initialRoaster, initialProducts }) {
       price_250: parseFormattedPrice(fd.get('price250')),
       price_500: parseFormattedPrice(fd.get('price500')),
       price_340: parseFormattedPrice(fd.get('price340')),
+      price_2500: parseFormattedPrice(fd.get('price2500')),
       inventory_kg: parseFloat(fd.get('inventoryKg') || 0),
       is_offer: editIsOffer,
       offer_discount: editIsOffer ? parseInt(fd.get('discount') || 0) / 100 : 0,
-      image_url: imageUrl
+      image_url: imageUrl,
+      product_type: productType,
+      price_per_kg: productType !== 'RETAIL' ? parseFormattedPrice(fd.get('pricePerKg')) : 0,
+      min_weight_kg: productType !== 'RETAIL' ? parseInt(fd.get('minWeightKg') || 1) : 1
     }
 
     const { data, error } = await supabase
@@ -471,16 +490,76 @@ export default function DashboardClient({ initialRoaster, initialProducts }) {
           setProfileDescription(roaster.description || '')
           setProfileModalOpen(true)
         }}
+        handleLoyaltySettings={() => setLoyaltyModalOpen(true)}
         handleLogout={handleLogout}
       />
 
+      {/* Navigation Tabs (solo si están activados Granel/Marca Blanca) */}
+      {(settings?.bulk_enabled || settings?.whitelabel_enabled) && (
+        <div style={{ display: 'flex', width: '100%', background: 'var(--bg)', borderBottom: '1px solid var(--glass-border)' }}>
+          <button 
+            onClick={() => setActiveTab('RETAIL')}
+            style={{
+              flex: 1,
+              background: activeTab === 'RETAIL' ? 'var(--text-primary)' : 'transparent',
+              border: 'none',
+              color: activeTab === 'RETAIL' ? 'var(--bg)' : 'var(--text-primary)',
+              borderRadius: '0 0 16px 16px',
+              padding: '0.8rem 0.5rem', cursor: 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: '0.75rem', fontWeight: 600,
+              transition: 'all 0.2s', whiteSpace: 'nowrap'
+            }}
+          >
+            Café Retail
+          </button>
+          {settings?.bulk_enabled && (
+            <button 
+              onClick={() => setActiveTab('BULK')}
+              style={{
+                flex: 1,
+                background: activeTab === 'BULK' ? 'var(--text-primary)' : 'transparent',
+                border: 'none',
+                color: activeTab === 'BULK' ? 'var(--bg)' : 'var(--text-primary)',
+                borderRadius: '0 0 16px 16px',
+                padding: '0.8rem 0.5rem', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: '0.75rem', fontWeight: 600,
+                transition: 'all 0.2s', whiteSpace: 'nowrap'
+              }}
+            >
+              Café en Granel
+            </button>
+          )}
+          {settings?.whitelabel_enabled && (
+            <button 
+              onClick={() => setActiveTab('WHITELABEL')}
+              style={{
+                flex: 1,
+                background: activeTab === 'WHITELABEL' ? 'var(--text-primary)' : 'transparent',
+                border: 'none',
+                color: activeTab === 'WHITELABEL' ? 'var(--bg)' : 'var(--text-primary)',
+                borderRadius: '0 0 16px 16px',
+                padding: '0.8rem 0.5rem', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: '0.75rem', fontWeight: 600,
+                transition: 'all 0.2s', whiteSpace: 'nowrap'
+              }}
+            >
+              Marca Blanca
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Content */}
       <main className="scroll-area">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', marginTop: '0.5rem' }}>
           <a 
             href={`/${roaster.slug}`} 
             style={{ 
-              fontSize: '0.6rem', 
+              fontSize: '0.65rem', 
               fontWeight: 600,
               color: 'var(--text-secondary)', 
               textDecoration: 'none',
@@ -489,13 +568,13 @@ export default function DashboardClient({ initialRoaster, initialProducts }) {
               transition: 'color 0.2s',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.3rem',
-              padding: '0.2rem'
+              gap: '0.4rem',
+              padding: '0.4rem'
             }}
-            onMouseEnter={(e) => e.currentTarget.style.color = 'var(--green)'}
+            onMouseEnter={(e) => e.currentTarget.style.color = 'var(--text-primary)'}
             onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-secondary)'}
           >
-            <svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14">
+            <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
               <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
               <path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clipRule="evenodd" />
             </svg>
@@ -513,16 +592,16 @@ export default function DashboardClient({ initialRoaster, initialProducts }) {
                 display: 'inline-flex', 
                 alignItems: 'center', 
                 gap: '0.4rem',
-                fontSize: '0.6rem',
+                fontSize: '0.65rem',
                 fontWeight: 600,
                 letterSpacing: '0.04em',
-                padding: '0.2rem',
+                padding: '0.4rem',
                 transition: 'color 0.2s'
               }}
-              onMouseEnter={(e) => e.currentTarget.style.color = 'var(--green)'}
+              onMouseEnter={(e) => e.currentTarget.style.color = 'var(--text-muted)'}
               onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-primary)'}
               >
-                <svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14">
+                <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
                   <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
                 </svg>
                 Agregar Variedades
@@ -531,11 +610,11 @@ export default function DashboardClient({ initialRoaster, initialProducts }) {
           </div>
         </div>
 
-        {products.length === 0 ? (
-          <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem 0' }}>No tienes variedades registradas.</p>
+        {products.filter(p => p.product_type === activeTab).length === 0 ? (
+          <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem 0' }}>No tienes variedades registradas en esta categoría.</p>
         ) : (
           <ProductList 
-            products={products}
+            products={products.filter(p => p.product_type === activeTab)}
             handleStartEdit={handleStartEdit}
             handleDelete={handleDelete}
           />
@@ -551,6 +630,9 @@ export default function DashboardClient({ initialRoaster, initialProducts }) {
         addProcessCustom={addProcessCustom} setAddProcessCustom={setAddProcessCustom}
         isOffer={isOffer} setIsOffer={setIsOffer} saving={saving}
         handlePriceInputChange={handlePriceInputChange}
+        bulkEnabled={settings?.bulk_enabled}
+        whitelabelEnabled={settings?.whitelabel_enabled}
+        activeTab={activeTab}
       />
       <EditProductModal 
         editingProduct={editingProduct} setEditingProduct={setEditingProduct} handleEditSubmit={handleEditSubmit}
@@ -561,6 +643,8 @@ export default function DashboardClient({ initialRoaster, initialProducts }) {
         editProcessCustom={editProcessCustom} setEditProcessCustom={setEditProcessCustom}
         editIsOffer={editIsOffer} setEditIsOffer={setEditIsOffer} saving={saving}
         handlePriceInputChange={handlePriceInputChange}
+        bulkEnabled={settings?.bulk_enabled}
+        whitelabelEnabled={settings?.whitelabel_enabled}
       />
       {/* Modal Profile Edit */}
       <ProfileFormModal 
@@ -589,6 +673,18 @@ export default function DashboardClient({ initialRoaster, initialProducts }) {
         setProfileThemePalette={setProfileThemePalette}
         savingProfile={savingProfile}
       />
+      {/* Modal Loyalty Settings */}
+      <LoyaltySettingsModal
+        isOpen={loyaltyModalOpen}
+        setIsOpen={setLoyaltyModalOpen}
+        roasterId={roaster.id}
+        isDark={isDark}
+        settings={settings}
+        setSettings={setSettings}
+      />
+      
+      {/* Realtime Loyalty Notifications Toast */}
+      <LoyaltyNotifications roasterId={roaster.id} />
     </div>
   )
 }
