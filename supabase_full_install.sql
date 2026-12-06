@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS public.products (
     region TEXT,
     altitude TEXT,
     notes TEXT DEFAULT 'Notas por definir',
+    price_12 NUMERIC DEFAULT 0,
     price_250 NUMERIC DEFAULT 0,
     price_340 NUMERIC DEFAULT 0,
     price_500 NUMERIC DEFAULT 0,

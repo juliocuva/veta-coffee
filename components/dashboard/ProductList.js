@@ -14,7 +14,7 @@ export default function ProductList({ products, handleStartEdit, handleDelete, h
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
       {products.map(p => {
-        const validPrices = [p.price_250, p.price_340, p.price_500, p.price_2500, p.price_per_kg].filter(v => v > 0)
+        const validPrices = [p.price_12, p.price_250, p.price_340, p.price_500, p.price_2500, p.price_per_kg].filter(v => v > 0)
         const base = validPrices.length > 0 ? Math.min(...validPrices) : 0
         const displayPrice = p.is_offer ? Math.round(base * (1 - p.offer_discount)) : base
         const formatPrice = (val) => '$' + val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")

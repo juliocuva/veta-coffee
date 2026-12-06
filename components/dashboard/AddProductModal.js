@@ -171,14 +171,17 @@ export default function AddProductModal({
                     {productType === 'RETAIL' ? (
                       <>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' }}>
+                          <div className="field"><label>Precio Drip 12g</label><input name="price12" type="text" inputMode="numeric" onChange={handlePriceInputChange} /></div>
                           <div className="field"><label>Precio 250g</label><input name="price250" type="text" inputMode="numeric" onChange={handlePriceInputChange} /></div>
-                          <div className="field"><label>Precio 340g</label><input name="price340" type="text" inputMode="numeric" onChange={handlePriceInputChange} /></div>
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' }}>
+                          <div className="field"><label>Precio 340g</label><input name="price340" type="text" inputMode="numeric" onChange={handlePriceInputChange} /></div>
                           <div className="field"><label>Precio 500g</label><input name="price500" type="text" inputMode="numeric" onChange={handlePriceInputChange} /></div>
-                          <div className="field"><label>Precio 2500g</label><input name="price2500" type="text" inputMode="numeric" onChange={handlePriceInputChange} /></div>
                         </div>
-                        <div className="field"><label>Inventario (kg)</label><input name="inventoryKg" type="number" step="0.1" required placeholder="Ej: 25" /></div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' }}>
+                          <div className="field"><label>Precio 2500g</label><input name="price2500" type="text" inputMode="numeric" onChange={handlePriceInputChange} /></div>
+                          <div className="field"><label>Inventario (kg)</label><input name="inventoryKg" type="number" step="0.1" required placeholder="Ej: 25" /></div>
+                        </div>
                       </>
                     ) : (
                       <>

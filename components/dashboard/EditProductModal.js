@@ -171,14 +171,17 @@ export default function EditProductModal({
                     {productType === 'RETAIL' ? (
                       <>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' }}>
+                          <div className="field"><label>Precio Drip 12g</label><input name="price12" type="text" inputMode="numeric" onChange={handlePriceInputChange} defaultValue={editingProduct.price_12 ? new Intl.NumberFormat('es-CO').format(editingProduct.price_12) : ''} /></div>
                           <div className="field"><label>Precio 250g</label><input name="price250" type="text" inputMode="numeric" onChange={handlePriceInputChange} defaultValue={editingProduct.price_250 ? new Intl.NumberFormat('es-CO').format(editingProduct.price_250) : ''} /></div>
-                          <div className="field"><label>Precio 340g</label><input name="price340" type="text" inputMode="numeric" onChange={handlePriceInputChange} defaultValue={editingProduct.price_340 ? new Intl.NumberFormat('es-CO').format(editingProduct.price_340) : ''} /></div>
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' }}>
+                          <div className="field"><label>Precio 340g</label><input name="price340" type="text" inputMode="numeric" onChange={handlePriceInputChange} defaultValue={editingProduct.price_340 ? new Intl.NumberFormat('es-CO').format(editingProduct.price_340) : ''} /></div>
                           <div className="field"><label>Precio 500g</label><input name="price500" type="text" inputMode="numeric" onChange={handlePriceInputChange} defaultValue={editingProduct.price_500 ? new Intl.NumberFormat('es-CO').format(editingProduct.price_500) : ''} /></div>
-                          <div className="field"><label>Precio 2500g</label><input name="price2500" type="text" inputMode="numeric" onChange={handlePriceInputChange} defaultValue={editingProduct.price_2500 ? new Intl.NumberFormat('es-CO').format(editingProduct.price_2500) : ''} /></div>
                         </div>
-                        <div className="field"><label>Inventario (kg)</label><input name="inventoryKg" type="number" step="0.1" required defaultValue={editingProduct.inventory_kg} /></div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' }}>
+                          <div className="field"><label>Precio 2500g</label><input name="price2500" type="text" inputMode="numeric" onChange={handlePriceInputChange} defaultValue={editingProduct.price_2500 ? new Intl.NumberFormat('es-CO').format(editingProduct.price_2500) : ''} /></div>
+                          <div className="field"><label>Inventario (kg)</label><input name="inventoryKg" type="number" step="0.1" required defaultValue={editingProduct.inventory_kg} /></div>
+                        </div>
                       </>
                     ) : (
                       <>

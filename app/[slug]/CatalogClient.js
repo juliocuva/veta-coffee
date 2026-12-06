@@ -7,10 +7,12 @@ import CatalogProductCard from '@/components/catalog/CatalogProductCard'
 import Link from 'next/link'
 
 const SIZE_CONFIG = {
-  '250gr': { label: '250g',              kg: 0.25 },
-  '340gr': { label: '340gr',             kg: 0.34 },
-  '500gr': { label: '500g',              kg: 0.5  },
-  'KILO':  { label: 'Kilo(s)',           kg: 1    },
+  '12gr':   { label: 'Drip 12g',          kg: 0.012 },
+  '250gr':  { label: '250g',              kg: 0.25  },
+  '340gr':  { label: '340gr',             kg: 0.34  },
+  '500gr':  { label: '500g',              kg: 0.5   },
+  '2500gr': { label: '2.5kg',             kg: 2.5   },
+  'KILO':   { label: 'Kilo(s)',           kg: 1     },
 }
 
 const formatRoastDate = (dateStr) => {
@@ -32,7 +34,7 @@ function mapRow(row) {
     region:        row.region,
     altitude:      row.altitude,
     notes:         row.notes,
-    prices: { '250gr': row.price_250, '340gr': row.price_340, '500gr': row.price_500, '2500gr': row.price_2500, 'KILO': parseFloat(row.price_per_kg || 0) },
+    prices: { '12gr': row.price_12, '250gr': row.price_250, '340gr': row.price_340, '500gr': row.price_500, '2500gr': row.price_2500, 'KILO': parseFloat(row.price_per_kg || 0) },
     inventoryKg:   parseFloat(row.inventory_kg),
     isOffer:       row.is_offer,
     offerDiscount: parseFloat(row.offer_discount),
@@ -123,7 +125,7 @@ export default function CatalogPage({ roaster, settings }) {
     setActiveId(productId)
     const p = products.find(x => x.id === productId)
     if (p && p.prices) {
-      const firstAvailableWeight = Object.keys(SIZE_CONFIG).find(w => p.prices[w] > 0) || 'g250'
+      const firstAvailableWeight = Object.keys(SIZE_CONFIG).find(w => p.prices[w] > 0) || '250gr'
       setSelectedWeight(firstAvailableWeight)
     }
     setPanelOpen(true)
@@ -398,10 +400,7 @@ export default function CatalogPage({ roaster, settings }) {
                 isInCart={cart.some(c => c.productId === p.id)}
                 isDark={isDark}
                 animDelay={i * 0.06 + 0.04}
-                onClick={() => {
-                  setActiveId(p.id)
-                  setPanelOpen(true)
-                }}
+                onClick={() => handleCardClick(p.id)}
               />
             )
           })}
@@ -631,8 +630,8 @@ export default function CatalogPage({ roaster, settings }) {
                           <span style={{ fontSize: '1.4rem', color: 'var(--text-primary)', fontWeight: 700 }}>${unitPrice.toLocaleString()}</span>
                         </div>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                          {['Grano', 'Molido'].map(g => {
+                        <div style={{ display: 'grid', gridTemplateColumns: wKey === '12gr' ? '1fr' : '1fr 1fr', gap: '1rem' }}>
+                          {(wKey === '12gr' ? ['Drip'] : ['Grano', 'Molido']).map(g => {
                             const cartItem = cart.find(i => i.productId === activeId && i.weight === wKey && i.grind === g)
                             const qty = cartItem ? cartItem.quantity : 0
 
@@ -644,7 +643,7 @@ export default function CatalogPage({ roaster, settings }) {
                                 padding: '0'
                               }}>
                                 <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--text-primary)' }}>
-                                  {g}
+                                  {g === 'Drip' ? 'Cantidad' : g}
                                 </span>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                                   <button
