@@ -38,7 +38,7 @@ export default function ProductList({ products, handleStartEdit, handleDelete, h
               <button onClick={() => handleToggleHidden(p)} style={{
                 background: isHidden ? 'rgba(120,120,120,0.2)' : 'rgba(211,178,127,0.15)',
                 border: isHidden ? '1px solid rgba(120,120,120,0.35)' : '1px solid rgba(211,178,127,0.3)',
-                color: isHidden ? 'var(--text-muted)' : 'var(--text-primary)',
+                color: isHidden ? 'var(--text-muted)' : 'var(--gold)',
                 width: 24, height: 24, borderRadius: '50%',
                 cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
               }} title={isHidden ? 'Mostrar en catálogo' : 'Ocultar del catálogo'}>
