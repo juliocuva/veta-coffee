@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS public.products (
     inventory_kg NUMERIC DEFAULT 0,
     is_offer BOOLEAN DEFAULT false,
     offer_discount NUMERIC DEFAULT 0,
+    is_hidden BOOLEAN DEFAULT false NOT NULL,
     image_url TEXT,
     product_type TEXT DEFAULT 'RETAIL' NOT NULL, -- 'RETAIL', 'BULK', 'WHITELABEL'
     price_per_kg NUMERIC DEFAULT 0 NOT NULL,

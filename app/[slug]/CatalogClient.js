@@ -37,6 +37,7 @@ function mapRow(row) {
     isOffer:       row.is_offer,
     offerDiscount: parseFloat(row.offer_discount),
     imageUrl:      row.image_url,
+    isHidden:      !!row.is_hidden,
     productType:   row.product_type || 'RETAIL',
     minWeightKg:   parseInt(row.min_weight_kg || 1)
   }
@@ -128,7 +129,10 @@ export default function CatalogPage({ roaster, settings }) {
     setPanelOpen(true)
   }, [products])
 
-  const filteredProducts = products.filter(p => (bulkEnabled || whitelabelEnabled) ? p.productType === activeTab : p.productType === 'RETAIL')
+  const filteredProducts = products.filter(p => {
+    if (p.isHidden || p.inventoryKg <= 0) return false
+    return (bulkEnabled || whitelabelEnabled) ? p.productType === activeTab : p.productType === 'RETAIL'
+  })
 
   const handleQuantityChangeForWeightAndGrind = (wKey, grindOption, dir) => {
     const p = products.find(x => x.id === activeId)

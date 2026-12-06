@@ -192,6 +192,24 @@ export default function DashboardClient({ initialRoaster, initialProducts, initi
     if (!error) setProducts(prev => prev.filter(p => p.id !== id))
   }
 
+  const handleToggleHidden = async (product) => {
+    const nextHidden = !product.is_hidden
+    const { data, error } = await supabase
+      .from('products')
+      .update({ is_hidden: nextHidden })
+      .eq('id', product.id)
+      .select()
+      .single()
+
+    if (error) {
+      alert('Error al cambiar visibilidad: ' + error.message)
+      return
+    }
+    if (data) {
+      setProducts(prev => prev.map(p => p.id === product.id ? data : p))
+    }
+  }
+
   const handleStartEdit = (product) => {
     setEditingProduct(product)
     setEditIsOffer(product.is_offer || false)
@@ -617,6 +635,7 @@ export default function DashboardClient({ initialRoaster, initialProducts, initi
             products={products.filter(p => p.product_type === activeTab)}
             handleStartEdit={handleStartEdit}
             handleDelete={handleDelete}
+            handleToggleHidden={handleToggleHidden}
           />
         )}
       </main>

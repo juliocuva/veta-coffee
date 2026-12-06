@@ -12,6 +12,10 @@ export const metadata = {
   title: 'beCOFFEE.pro — Café de especialidad',
   description: 'Plataforma de pedidos directos para tostadores de café de especialidad.',
   applicationName: 'beCOFFEE',
+  icons: {
+    icon: '/icon-192x192.png',
+    apple: '/apple-touch-icon.png',
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
