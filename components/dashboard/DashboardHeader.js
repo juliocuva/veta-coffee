@@ -24,7 +24,7 @@ export default function DashboardHeader({
           <img 
             src={roaster.logo_url} 
             alt={roaster.name} 
-            style={{ width: '100px', height: '100px', objectFit: 'contain', background: '#ffffff', boxShadow: '0 2px 8px rgba(0,0,0,0.2)', borderRadius: '50%', padding: '8px' }} 
+            style={{ width: '100px', height: '100px', objectFit: 'cover', boxShadow: '0 2px 8px rgba(0,0,0,0.2)', borderRadius: '50%' }} 
           />
         ) : (
           <h1 style={{ 

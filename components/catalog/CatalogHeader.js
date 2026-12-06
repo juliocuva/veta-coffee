@@ -18,7 +18,7 @@ export default function CatalogHeader({ roaster, user, isDark, toggleTheme }) {
         <img 
           src={roaster.logo_url} 
           alt={roaster.name} 
-          style={{ width: '80px', height: '80px', objectFit: 'contain', marginBottom: '0.2rem' }} 
+          style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '50%', marginBottom: '0.2rem' }} 
         />
       ) : (
         <h1 style={{ fontFamily: 'var(--font-montserrat), sans-serif', fontSize: '1.25rem', fontWeight: 700, letterSpacing: '0.15em', color: 'var(--text-primary)', lineHeight: 1.2 }}>
