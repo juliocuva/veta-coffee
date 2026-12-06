@@ -62,13 +62,27 @@ export default function CatalogProductCard({ product: p, remainingStock, isInCar
             borderRadius: isCustomImg ? 'var(--r-md)' : '0'
           }} 
         />
-        {p.isOffer && (
+        {(p.isOffer || p.prices?.['12gr'] > 0) && (
           <div style={{
             position: 'absolute', top: 8, left: 8,
-            background: textColor, color: isDark ? '#1A1A1A' : '#FFFFFF',
-            fontSize: '0.65rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '10px'
+            display: 'flex', gap: '0.3rem', flexWrap: 'wrap'
           }}>
-            -{Math.round(p.offerDiscount * 100)}%
+            {p.isOffer && (
+              <div style={{
+                background: textColor, color: isDark ? '#1A1A1A' : '#FFFFFF',
+                fontSize: '0.65rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '10px'
+              }}>
+                -{Math.round(p.offerDiscount * 100)}%
+              </div>
+            )}
+            {p.prices?.['12gr'] > 0 && (
+              <div style={{
+                background: textColor, color: isDark ? '#1A1A1A' : '#FFFFFF',
+                fontSize: '0.65rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '10px'
+              }}>
+                Drips
+              </div>
+            )}
           </div>
         )}
       </div>
